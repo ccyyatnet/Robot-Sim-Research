@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>机器人仿真研究现状：面向工厂操作与质检（2026-12）</title>
+<style>
+  :root{
+    --bg:#f5f7fb; --card:#ffffff; --ink:#1b2430; --sub:#5b6b80; --line:#e3e9f2;
+    --blue:#2563eb; --indigo:#4f46e5; --teal:#0d9488; --orange:#ea580c; --red:#dc2626;
+    --green:#16a34a; --purple:#7c3aed; --amber:#b45309;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.75;font-size:15px}
+  a{color:var(--blue);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+
+  /* nav */
+  nav{position:sticky;top:0;z-index:20;background:rgba(245,247,251,.92);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;gap:14px;align-items:center;height:52px;overflow-x:auto;white-space:nowrap}
+  nav .brand{font-weight:700;color:var(--ink);margin-right:8px}
+  nav a{font-size:13px;color:var(--sub)}
+  nav a:hover{color:var(--blue)}
+
+  /* hero */
+  .hero{padding:44px 0 28px}
+  .kicker{display:inline-block;font-size:12px;letter-spacing:.08em;color:var(--blue);
+    background:#e8efff;border-radius:999px;padding:3px 10px;font-weight:600}
+  h1{font-size:32px;line-height:1.3;margin:14px 0 10px;letter-spacing:-.01em}
+  .lead{color:var(--sub);font-size:16px;max-width:860px}
+  .meta{margin-top:14px;font-size:12.5px;color:#8291a6}
+
+  section{padding:26px 0;border-top:1px solid var(--line)}
+  h2{font-size:23px;margin:6px 0 6px;letter-spacing:-.01em}
+  h3{font-size:17px;margin:22px 0 8px}
+  h4{font-size:14.5px;margin:16px 0 6px;color:var(--sub);font-weight:700;letter-spacing:.02em}
+  p{margin:8px 0}
+  .section-kicker{font-size:12px;color:var(--blue);font-weight:700;letter-spacing:.1em}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;
+    box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:860px){.grid2,.grid3{grid-template-columns:1fr}}
+
+  .summary-box{background:linear-gradient(180deg,#eef4ff 0%,#ffffff 100%);
+    border:1px solid #d6e4ff;border-radius:14px;padding:18px 20px}
+  .summary-box ol{margin:6px 0 0;padding-left:20px}
+  .summary-box li{margin:7px 0}
+
+  .callout{border-left:4px solid var(--blue);background:#f2f7ff;border-radius:0 10px 10px 0;
+    padding:12px 16px;margin:14px 0;font-size:14px}
+  .callout.warn{border-left-color:var(--amber);background:#fff8ee}
+  .callout.good{border-left-color:var(--green);background:#f1fbf4}
+
+  .table-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+  table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:640px}
+  th,td{padding:9px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+  th{background:#f8fafd;font-weight:700;font-size:12.5px;color:var(--sub);white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  td strong{font-weight:650}
+
+  .badge{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;
+    white-space:nowrap;margin-right:4px}
+  .b-blue{background:#e7efff;color:#1d4ed8}
+  .b-green{background:#e7f8ee;color:#15803d}
+  .b-amber{background:#fff1df;color:#b45309}
+  .b-red{background:#fdeaea;color:#b91c1c}
+  .b-gray{background:#eef1f6;color:#475569}
+
+  ul.tight{margin:6px 0;padding-left:20px}
+  ul.tight li{margin:5px 0}
+  .small{font-size:12.5px;color:var(--sub)}
+  .num{font-variant-numeric:tabular-nums;font-weight:650}
+
+  /* maturity bars */
+  .bars{display:flex;flex-direction:column;gap:9px;margin-top:10px}
+  .bar-row{display:grid;grid-template-columns:250px 1fr 64px;gap:10px;align-items:center;font-size:13px}
+  .bar-track{height:12px;border-radius:999px;background:#e9eef7;overflow:hidden}
+  .bar-fill{height:100%;border-radius:999px}
+  .bar-row .val{text-align:right;color:var(--sub);font-variant-numeric:tabular-nums}
+  @media(max-width:720px){.bar-row{grid-template-columns:150px 1fr 48px;font-size:12px}}
+
+  .svg-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .svg-cap{font-size:12.5px;color:var(--sub);margin-top:8px;text-align:center}
+
+  .refs{font-size:12.5px;color:var(--sub);line-height:1.9}
+  .refs li{margin:3px 0}
+  footer{padding:28px 0 48px;color:#8291a6;font-size:12.5px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <span class="brand">机器人仿真 · 工业操作与质检</span>
+    <a href="#overview">版图</a>
+    <a href="#infra">仿真栈</a>
+    <a href="#manipulation">工厂操作</a>
+    <a href="#inspection">质检</a>
+    <a href="#gaps">瓶颈</a>
+    <a href="#actions">行动清单</a>
+    <a href="#refs">参考</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="kicker">RESEARCH LANDSCAPE · 截至 2026-12</span>
+    <h1>机器人仿真研究现状：面向工厂操作与质检</h1>
+    <p class="lead">把"仿真"拆成四件事看——<strong>训练策略</strong>、<strong>合成数据</strong>、<strong>评测基准</strong>、<strong>产线数字孪生</strong>。四条线的成熟度、技术路线和坑完全不同：质检合成数据已经进产线，接触密集装配靠物理引擎零样本迁移，通用操作策略和世界模型仿真都还在早期。</p>
+    <div class="meta">口径：公开论文（arXiv / CVPR / ICCV / NeurIPS / AAAI / RSS / CoRL / ICML）、官方博客与厂商案例。厂商自报指标均已标注，不与同行评审结果混排。</div>
+  </div>
+</header>
+
+<!-- ============ 0. 结论摘要 ============ -->
+<section id="summary">
+  <div class="wrap">
+    <div class="summary-box">
+      <div class="section-kicker">核心结论</div>
+      <h2 style="margin-top:4px">五条判断</h2>
+      <ol>
+        <li><strong>"渲染"与"物理"已经解耦成两层独立基础设施。</strong>2026 年 Isaac Lab 3.0 把物理求解器（PhysX / Newton / MuJoCo-Warp）、渲染器、可视化做成可插拔后端；仿真栈进入"换后端不改任务"的时代，选型问题从"用哪个仿真器"变成"用哪套求解器组合"。</li>
+        <li><strong>刚体、接触密集的装配操作已经能零样本迁移，但只对特定任务族成立。</strong>IndustReal 在 600 次真机试验里 83–99%；AutoMate 通用策略约 80%；AlphaNIST 单策略在 NIST 20 项任务上训练成功率 98.2%（纯仿真）；但一旦进入柔性体、线缆、触觉，仿真内成功率就不能预测真机（Tac2Real：TacSL 仿真 0.789 → 真机 0.150，本文 0.776 → 0.917）。</li>
+        <li><strong>质检是仿真最快进入产线的方向，因为要泛化的轴最少。</strong>固定工位下相机、光源、工作距离都锁定，唯一变量是缺陷本身，所以"只合成缺陷、保留真实底图"的路线已能落地（台达电子：合成数据 10 分钟产出人工 2 天的标注量，准确率约 90%）。但缺陷物理（高光/纹理走向/涂层穿透）、传感器噪声与光学匹配才是真正的域差来源，而非渲染精细度。</li>
+        <li><strong>质检正在从"固定工位被动拍照"走向"机器人主动视角"。这是 2026 年最新的分支，也是仿真是唯一可行孵化器的地方。</strong>Embodied-AD / RoboIAD-40（AAAI 2027）用 SAPIEN 建了 40 类、64,896 张腕载相机图的仿真基准，主动模式用 1/3 视角数就超过被动模式（0.919 vs 0.899 object AUROC）。</li>
+        <li><strong>最大的共识性缺口是"评测"和"失败样本"。</strong>仿真能排序但不能报绝对值：SIMPLER 官方 Pearson 0.924，2026 年独立复测 5 个新 VLA 只剩 0.402；RoboDojo 上头部通用策略仿真平均 8.80%、真机 12.8%，人类专家 76% / 100%。世界模型在 120 秒后误差显著漂移，且几乎只会"演成功"（WorldOracle：约 40% 失败样本，机械臂得分远高于物体得分）。</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 1. 版图 ============ -->
+<section id="overview">
+  <div class="wrap">
+    <div class="section-kicker">01 · LANDSCAPE</div>
+    <h2>四种角色，四条技术路线</h2>
+    <p>同一个词"仿真"在工厂场景里对应四个不同的产品：它们的输出物、评价指标、成熟度都不同，混在一起讨论是多数调研失真的根源。</p>
+
+    <div class="grid2" style="margin-top:12px">
+      <div class="card">
+        <span class="badge b-blue">角色 A</span>
+        <h3 style="margin-top:6px">训练策略（RL / IL 的并行环境）</h3>
+        <p class="small">输出：可部署策略权重。指标：零样本迁移成功率、节拍。</p>
+        <ul class="tight">
+          <li>代表：Factory / IndustReal / AutoMate / AlphaNIST / SPARR / SILO / Tac2Real</li>
+          <li>底座：Isaac Lab（PhysX、Newton、MJWarp）、Genesis、MuJoCo</li>
+          <li>成熟度：刚体装配 <span class="badge b-green">已证</span>，柔性体 <span class="badge b-amber">部分</span>，通用策略 <span class="badge b-red">早期</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="badge b-teal" style="background:#e6f7f4;color:#0f766e">角色 B</span>
+        <h3 style="margin-top:6px">合成数据（感知模型的训练集）</h3>
+        <p class="small">输出：带真值标注的图像 / 点云 / 缺陷掩码。指标：真实留出集上的 mAP / AUROC。</p>
+        <ul class="tight">
+          <li>代表：BlenderProc 系（SynthRender / Auto6D / Pickalo）、Isaac Sim Replicator、UE5、生成式缺陷（DualAnoDiff / FAST / MIRAGE / O2MAG）</li>
+          <li>两条子路：<strong>渲染整图</strong>（含光照材质，资产贵）vs <strong>真实底图 + 合成缺陷</strong>（域差最小，质检主流）</li>
+          <li>成熟度：固定工位 <span class="badge b-green">已进产线</span>，6D 位姿 / 料箱 <span class="badge b-green">可用</span>，3D synth2real <span class="badge b-amber">有落差</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="badge b-amber">角色 C</span>
+        <h3 style="margin-top:6px">评测基准（策略筛选的考场）</h3>
+        <p class="small">输出：可复现的分数与排名。指标：与真机的 rank correlation。</p>
+        <ul class="tight">
+          <li>代表：ManiSkill 3、RoboVerse/MetaSim、RoboDojo、AssemblyBench、Isaac Lab-Arena、KineBench</li>
+          <li>2026 年新增：AssemblyBench 用"装配即拆卸"生成真值、Newton rollout 判物理可行性；AssemblyDyno 达 33%（前 SOTA 约 3%）</li>
+          <li>成熟度：任务内排序 <span class="badge b-amber">可用</span>，绝对值 / 跨任务 <span class="badge b-red">不可信</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="badge b-purple">角色 D</span>
+        <h3 style="margin-top:6px">产线数字孪生（虚拟调试 + 标注工厂）</h3>
+        <p class="small">输出：产线 what-if 仿真、AOI 相机布局验证、合成图。指标：节拍、检测准确率、宕机时间。</p>
+        <ul class="tight">
+          <li>代表：Omniverse + OpenUSD + Isaac Sim（台达）、UE5 + PLC/OPC UA、RoboDK + Gazebo 混合栈（无人机巡检）</li>
+          <li>典型链路：CAD/工厂图纸 → OpenUSD 资产 → 程序化随机 → 批量渲染 → 训练 → 复测</li>
+          <li>成熟度：单产线 <span class="badge b-green">已落地</span>，跨产线复用 <span class="badge b-amber">资产重做</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="margin-top:22px">
+      <h4>各方向成熟度（定性判断，非量化评测）</h4>
+      <div class="bars">
+        <div class="bar-row"><span>固定工位 AOI：合成缺陷数据</span><div class="bar-track"><div class="bar-fill" style="width:86%;background:#16a34a"></div></div><span class="val">8 / 10</span></div>
+        <div class="bar-row"><span>6D 位姿 / 料箱抓取：合成数据</span><div class="bar-track"><div class="bar-fill" style="width:72%;background:#0d9488"></div></div><span class="val">7 / 10</span></div>
+        <div class="bar-row"><span>刚体接触密集装配：零样本 sim2real</span><div class="bar-track"><div class="bar-fill" style="width:64%;background:#2563eb"></div></div><span class="val">6 / 10</span></div>
+        <div class="bar-row"><span>柔性体 / 线缆 / 变形件仿真</span><div class="bar-track"><div class="bar-fill" style="width:42%;background:#4f46e5"></div></div><span class="val">4 / 10</span></div>
+        <div class="bar-row"><span>机器人主动视角质检（仿真 + 策略）</span><div class="bar-track"><div class="bar-fill" style="width:35%;background:#b45309"></div></div><span class="val">3.5 / 10</span></div>
+        <div class="bar-row"><span>通用操作策略的仿真评测</span><div class="bar-track"><div class="bar-fill" style="width:30%;background:#ea580c"></div></div><span class="val">3 / 10</span></div>
+        <div class="bar-row"><span>世界模型替代物理仿真做闭环训练</span><div class="bar-track"><div class="bar-fill" style="width:20%;background:#dc2626"></div></div><span class="val">2 / 10</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. 基础设施 ============ -->
+<section id="infra">
+  <div class="wrap">
+    <div class="section-kicker">02 · INFRASTRUCTURE</div>
+    <h2>2026 年的仿真栈：分层、可替换、GPU 原生</h2>
+
+    <div class="svg-card" style="margin-top:14px">
+      <svg viewBox="0 0 880 470" width="100%" role="img" aria-label="2026 机器人仿真栈分层图">
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#dbe8ff"/><stop offset="100%" stop-color="#eef4ff"/>
+          </linearGradient>
+        </defs>
+        <rect x="1" y="1" width="878" height="468" rx="14" fill="#ffffff" stroke="#e3e9f2"/>
+        <text x="28" y="36" font-size="13" font-weight="700" fill="#5b6b80">2026 仿真栈：一层一个可替换件</text>
+
+        <!-- L5 -->
+        <rect x="28" y="52" width="824" height="58" rx="10" fill="url(#g1)" stroke="#c7d8ff"/>
+        <text x="46" y="76" font-size="13" font-weight="700" fill="#1d4ed8">应用层 · 工厂任务</text>
+        <text x="46" y="97" font-size="12" fill="#334155">接触密集装配 · 料箱拣选 · 3D 质检 · 主动视角巡检 · 线缆/柔体装配 · 人形/移动操作</text>
+
+        <!-- L4 -->
+        <rect x="28" y="122" width="824" height="58" rx="10" fill="#f3f0ff" stroke="#d9d2ff"/>
+        <text x="46" y="146" font-size="13" font-weight="700" fill="#5b21b6">评测与基准层</text>
+        <text x="46" y="167" font-size="12" fill="#334155">ManiSkill 3 (SAPIEN) · RoboVerse / MetaSim · RoboDojo (42 sim + 18 real) · AssemblyBench · Isaac Lab-Arena · KineBench</text>
+
+        <!-- L3 -->
+        <rect x="28" y="192" width="824" height="70" rx="10" fill="#ecfdf5" stroke="#b7ecd5"/>
+        <text x="46" y="216" font-size="13" font-weight="700" fill="#047857">训练与学习层</text>
+        <text x="46" y="237" font-size="12" fill="#334155">Isaac Lab 3.0（统一任务 API / kit-less / 多后端）· mjlab · RoboVerse</text>
+        <text x="46" y="254" font-size="12" fill="#334155">RL 库：RSL-RL · skrl · RL-Games · Stable-Baselines3 · RLinf（VLA 后训练）｜ 部署：Isaac ROS · ROS 2</text>
+
+        <!-- L2 -->
+        <rect x="28" y="274" width="400" height="92" rx="10" fill="#fff7ed" stroke="#ffd8a8"/>
+        <text x="46" y="298" font-size="13" font-weight="700" fill="#b45309">物理求解器层</text>
+        <text x="46" y="318" font-size="12" fill="#334155">PhysX 5 · MuJoCo-Warp (MJWarp) · Kamino</text>
+        <text x="46" y="335" font-size="12" fill="#334155">VBD（线缆/布料/体积）· Implicit MPM（颗粒）</text>
+        <text x="46" y="352" font-size="12" fill="#334155">Newton（Linux Foundation：NVIDIA+DeepMind+Disney）</text>
+
+        <rect x="444" y="274" width="408" height="92" rx="10" fill="#fef2f2" stroke="#fbd0d0"/>
+        <text x="462" y="298" font-size="13" font-weight="700" fill="#b91c1c">渲染 / 感知层</text>
+        <text x="462" y="318" font-size="12" fill="#334155">RTX 光追 · OVRTX · Newton Warp renderer</text>
+        <text x="462" y="335" font-size="12" fill="#334155">3DGS 批量渲染（GS-Playground：2048 场景 &gt;10k FPS）</text>
+        <text x="462" y="352" font-size="12" fill="#334155">Tiled camera（RGB/深度/法线/分割）· 视触觉（TacSL / Tac2Real）</text>
+
+        <!-- L1 -->
+        <rect x="28" y="378" width="824" height="62" rx="10" fill="#f1f5f9" stroke="#dbe3ee"/>
+        <text x="46" y="402" font-size="13" font-weight="700" fill="#334155">数据与资产层</text>
+        <text x="46" y="423" font-size="12" fill="#334155">OpenUSD / SimReady · URDF / MJCF · STEP→CAD 拓扑 · 实拍底图 + 真实缺陷回流 · Real2Sim（单图约 5 分钟自动转仿真资产）</text>
+      </svg>
+      <div class="svg-cap">图 1：2026 年仿真栈的分层结构。层与层之间可以单独替换；竞争焦点已从"单点 FPS"转向"整条链路的返工成本"。</div>
+    </div>
+
+    <h3>2.1 主流引擎/平台对比（2026-12 快照）</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr>
+          <th>平台</th><th>物理后端</th><th>规模 / 吞吐（公开数据）</th><th>可微</th><th>最适场景</th><th>主要约束</th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>Isaac Lab 3.0</strong><br><span class="small">NVIDIA，BSD-3</span></td>
+            <td>PhysX / Newton / MJWarp 可切换</td>
+            <td>单卡 8k–32k 并行环境；多卡 / OSMO；DextrAH 任务 8 卡 16,384 环境 &gt;900k FPS</td>
+            <td>经 Newton / Warp（MJWarp AD 2026-06 仍在 PR）</td>
+            <td>接触密集装配、人形、视觉策略预训练</td>
+            <td>3.0 生态新、部分任务组合需查 --help；Isaac Sim 全栈为专有条款</td>
+          </tr>
+          <tr>
+            <td><strong>MuJoCo Warp</strong><br><span class="small">DeepMind + NVIDIA</span></td>
+            <td>MuJoCo 重心版 + Warp CUDA</td>
+            <td>RTX PRO 6000 上相对 MJX 最高 252×（locomotion）/ 475×（manipulation）</td>
+            <td>MJX 可微；MJWarp 2026 年推进中</td>
+            <td>学术复现、精确接触、mjlab 训练</td>
+            <td>无 PGS/noslip/插件传感器；单连通 &gt;60 DOF 有瓶颈</td>
+          </tr>
+          <tr>
+            <td><strong>Genesis World</strong><br><span class="small">v1.7，2026-12</span></td>
+            <td>自研多物理（刚体/柔体/流体/颗粒）+ Nyx 渲染</td>
+            <td>官方称操作场景 43M FPS（第三方复测多在 1–10M 量级）</td>
+            <td>有可微模式（rigid 1.8× 加速，接触梯度仍在修）</td>
+            <td>多物理耦合、可微物理研究、DLO 仿真</td>
+            <td>精度外部验证少；版本迭代快、API 变动大</td>
+          </tr>
+          <tr>
+            <td><strong>SAPIEN / ManiSkill 3</strong></td>
+            <td>PhysX 5.1 + Titan Vulkan</td>
+            <td>RTX 4090 上 RGBD+分割数据采集 30,000+ FPS</td>
+            <td>否</td>
+            <td>操作 benchmark、视觉数据采集、世界模型评测底座</td>
+            <td>显存决定并行上限；资产 CC BY-NC（非商用）</td>
+          </tr>
+          <tr>
+            <td><strong>GS-Playground</strong><br><span class="small">清华 AIR，RSS 2026</span></td>
+            <td>自研并行刚体（约束岛并行 + 时间相干热启动）</td>
+            <td>RTX 4090 单卡 640×480、2048 并行场景 &gt;10,000 FPS</td>
+            <td>否（规划中 PBD/MPM）</td>
+            <td>视觉 RL、3DGS 表示、单图 Real2Sim 资产</td>
+            <td>动态光照与柔性体仍在补；新平台生态待建</td>
+          </tr>
+          <tr>
+            <td><strong>Gazebo Jetty</strong><br><span class="small">LTS 至 2031</span></td>
+            <td>DART / Bullet 等，CPU 为主</td>
+            <td>不面向大规模 GPU 并行</td>
+            <td>否</td>
+            <td>ROS 2 联调、导航 / SLAM、无人机 SITL、工业系统集成</td>
+            <td>不适合 RL 训练；视觉真实度有限</td>
+          </tr>
+          <tr>
+            <td><strong>世界模型</strong><br><span class="small">Cosmos 3 / GE-Sim 2.0 / Genie</span></td>
+            <td>非物理求解器（视频/动作联合生成）</td>
+            <td>Cosmos 3：4B / 16B / 64B；数据约 7.67 亿图 + 3.48 亿视频 + 800 万动作样本</td>
+            <td>—</td>
+            <td>长尾场景生成、策略后训练（WAM）、闭环预演</td>
+            <td>物理幻觉、120 秒后漂移、倾向"演成功"</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small" style="margin-top:8px">注：吞吐数据来自各官方文档/论文，统计口径（是否含渲染、是否端到端）不一致，不可直接横比。</p>
+
+    <div class="callout">
+      <strong>读法建议：</strong>"FPS 高"不等于"训练快"。同一硬件、Unitree Go1 任务 4096 环境端到端，mjlab（MJWarp）约 190k steps/s，Isaac Lab 约 240k steps/s——纯物理峰值与端到端训练速度之间有一道工程换算。真正的选型判据是"从想法到真机通过要返工几次"。
+    </div>
+
+    <h3>2.2 三个正在改变工作的技术变量</h3>
+    <div class="grid3">
+      <div class="card">
+        <h4>可微物理：从"采样"到"求导"</h4>
+        <p class="small">Genesis 可微模式已覆盖刚体 + 隐式 FEM；MuJoCo Warp 端到端反向 AD（PR #1423）2026-06 已过 87 个梯度测试，但未进稳定版文档。对工厂的直接价值：<strong>系统辨识 / 参数标定</strong>（摩擦、刚度、阻尼、控制器增益）可以梯度下降，而不是 CMA-ES 盲搜。</p>
+      </div>
+      <div class="card">
+        <h4>3DGS 进入仿真渲染</h4>
+        <p class="small">GS-Playground 用 3DGS 表示场景并做批量光栅化（含 LiDAR），单图约 5 分钟自动生成可仿真的数字孪生资产；Newton 的 tiled camera 也支持 Gaussian splats。对工厂的价值：<strong>Real2Sim 资产制作成本</strong>从"美术建模周级"降到"采集分钟级"。</p>
+      </div>
+      <div class="card">
+        <h4>Newton：工业界的多物理入口</h4>
+        <p class="small">2026 年 GTC 发布 1.0 GA；把 MuJoCo-Warp（刚体）、Kamino（闭链）、VBD（线缆/布料/体积）、Implicit MPM（颗粒）、SDF + 水弹性接触统一到一个 API。公开采用方：Skild AI（GPU 机柜装配）、三星、光轮智能（冰箱产线线缆操作）。这是"同一条产线里刚体 + 柔体 + 触觉都要算"的第一次可行方案。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. 工厂操作 ============ -->
+<section id="manipulation">
+  <div class="wrap">
+    <div class="section-kicker">03 · FACTORY MANIPULATION</div>
+    <h2>工厂操作：接触密集装配的 sim-to-real 主线</h2>
+    <p>这条线从 2022 年的 Factory 开始，逐年把"能装什么"往外推：刚体螺母齿轮 → 多任务通用策略 → 力/触觉 → 长程多步 → 柔性件。2026 年的分水岭是<strong>研究方向从"零样本成功率"转向"残差修正"与"稀疏奖励规模化"</strong>。</p>
+
+    <h3>3.1 主线演进（NVIDIA 系 + 跟随工作）</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>工作</th><th>年份</th><th>关键机制</th><th>报告结果</th><th>局限</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>Factory</strong> (RSS)</td><td>2022</td>
+            <td>GPU SDF 碰撞 + 接触约简 + Gauss-Seidel；NIST 装配板 1 全资产</td>
+            <td>1024 个螺母螺栓并行实时；RL 拧螺母成功率 98.4%</td>
+            <td>单一任务族、固定几何</td>
+          </tr>
+          <tr>
+            <td><strong>IndustReal</strong></td><td>2023–24</td>
+            <td>RL + 域随机化 + 基于 SDF 的奖励/课程，零样本迁移</td>
+            <td>600 次真机试验 83–99%；Franka Panda 与 UR10e 验证</td>
+            <td>以抓放/插入子技能为主</td>
+          </tr>
+          <tr>
+            <td><strong>AutoMate</strong></td><td>2024</td>
+            <td>装配即拆卸生成示教 + RL/IL + DTW；PointNet 几何表示蒸馏通用策略</td>
+            <td>100 个仿真资产、约 80 个专用策略、20 个任务通用策略（约 80%）；500 万仿真 + 500 真机试验</td>
+            <td>通用策略仍需 RL 微调</td>
+          </tr>
+          <tr>
+            <td><strong>SRSA / FORGE / MatchMaker / TacSL</strong></td><td>2025</td>
+            <td>技能检索微调；力测量作为观测；生成式资产生成；视触觉仿真（GPU，快 200×+）</td>
+            <td>SRSA 新任务 +19% 成功率、样本 2.4× 更少、真机 90%；TacSL 迁移 83–91%</td>
+            <td>各自覆盖一个维度，未合并</td>
+          </tr>
+          <tr>
+            <td><strong>SPARR</strong><br><span class="small">arXiv:2602.23253，ICRA 2025 系</span></td><td>2026</td>
+            <td>仿真基座策略（低层状态 + 稠密奖励）+ 真机残差策略（视觉 + 稀疏奖励，无需人工示教）</td>
+            <td>相比零样本 sim2real：成功率 +38.4%，周期时间 −29.7%；未见 NIST 任务上 +约 75%</td>
+            <td>需要真机在线残差学习（安全围栏 / 限力）</td>
+          </tr>
+          <tr>
+            <td><strong>AlphaNIST</strong><br><span class="small">arXiv:2610.13354，预印本</span></td>
+            <td>2026</td>
+            <td>单策略 + 纯二值成功奖励；起始状态缓存 + ~50% 成功率优先采样；最高 25.6 万并行环境</td>
+            <td>NIST 20 项任务训练成功率 98.2%，410 GPU·h；逐任务稠密奖励 81.4% 但需 16,100 GPU·h（39.3×）</td>
+            <td>纯仿真、未过同行评审；用仿真器给的干净点云，真机需相机重建；单回合最多 10 件（84%）</td>
+          </tr>
+          <tr>
+            <td><strong>Refinery / Play2Perfect</strong></td><td>2026</td>
+            <td>多步长程装配（前一步决定后一步成败）；先自由空间预训练再接触微调</td>
+            <td>Refinery 仿真 91%（基线 +11%），真机可比</td>
+            <td>长程任务仍靠拼接子策略</td>
+          </tr>
+          <tr>
+            <td><strong>UR10e 齿轮装配（NVIDIA 博客）</strong></td><td>2026</td>
+            <td>Isaac Lab 训练抓取/运动/插入三技能；Isaac ROS（SAM + FoundationPose）估 6D 位姿；500 Hz URScript 阻抗控真机</td>
+            <td>三颗随机齿轮零样本装配，对顺序与初始位姿鲁棒</td>
+            <td>UR 力矩接口为早期访问；训练/部署包未完全开源</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout good">
+      <strong>可复用的方法论：</strong>AlphaNIST 与 AutoMate 都指向同一结论——"<strong>把算力换成对奖励设计和示教的替代</strong>"在接触密集装配上成立，但前提是 (a) 大规模并行（十万级环境），(b) 覆盖零件散落/已抓/搬运/半插入等状态的起始状态库，(c) 只给成功信号时不要手工加稠密奖励（稠密奖励在共享策略下反而崩塌到 17.8%）。
+    </div>
+
+    <h3>3.2 柔性体 / 线缆 / 变形件：没有单一求解器能通吃</h3>
+    <div class="grid2">
+      <div class="card">
+        <h4>SILO（arXiv:2607.04616）</h4>
+        <p class="small">线缆近似为<strong>铰接刚性胶囊链</strong>，PD 控制模拟弹性、塑性系数更新静止位模拟弯曲保持；借 GPU 并行刚体引擎跑数千环境，配合局部 RL 与"仿真在环"部署。人字扣多阶段穿线无需人工示教，真机成功率超前 SOTA，<strong>周期时间缩短 2×</strong>。</p>
+      </div>
+      <div class="card">
+        <h4>R-HDLO（arXiv:2612.11634）</h4>
+        <p class="small">融合 <strong>AVBD + XPBD + 铰接胶囊链 + FEM 四种求解器</strong>的数据训练图动力学模型，再用真实交互在线推断潜在力学表示。相同数据预算下，跨保留后端的节点 RMSE 比最佳单源低 9.6%；仿真闭环布线成功率 81.3%（最佳单源 25.0%），<strong>实机 62.5%</strong>，每步重规划约 1.07 s，比直接仿真快 280×。</p>
+      </div>
+      <div class="card">
+        <h4>DLO-Lab（ICML 2026，arXiv:2606.04206）</h4>
+        <p class="small">在 Genesis 上用 Taichi 自写<strong>离散弹性杆（DER）</strong>可微仿真器：弹性势能 + 弯曲塑性 + 闭环拓扑 + 刚体/MPM 双向耦合 + 可微性，配 10 个绳/线缆/橡皮筋 benchmark，横评 PPO/SAC/SHAC/SAPO/CMA-ES/梯度优化并做真机系统辨识。</p>
+      </div>
+      <div class="card">
+        <h4>CAE 实测校准（光轮智能 × Ansys Motion）</h4>
+        <p class="small">RJ45 网线插入：初始 contact-only 模型对不上真实插入力；Ansys Motion 发现插座内金属触点形变贡献了额外阻力，数据回灌 SimFoundry 校准后，<strong>最差轴向力曲线归一化误差降低 91.7%</strong>。说明工业场景里"让求解器算对"往往靠"让真机数据进仿真回环"，而不是调参数。</p>
+      </div>
+    </div>
+
+    <h3>3.3 视触觉：仿真里更成功 ≠ 真机更成功</h3>
+    <div class="card">
+      <p><strong>Tac2Real（ECCV 2026）</strong>用 PNCG-IPC 软体求解器（Taichi 内核 + Ray 多节点）在 4096 环境跑到 4465 FPS，输出 7×9×2 标记位移场；配合四级标定 TacAlign（控制对齐 → 材料辨识 → 任务级接触参数 → 域随机化）。</p>
+      <div class="table-scroll" style="margin-top:8px">
+        <table style="min-width:520px">
+          <thead><tr><th>策略</th><th>8 mm 销钉插入（仿真）</th><th>真机</th></tr></thead>
+          <tbody>
+            <tr><td>TacSL（非物理近似，快）</td><td><span class="num">0.789</span></td><td><span class="num" style="color:#b91c1c">0.150</span></td></tr>
+            <tr><td>Tac2Real（物理保真，慢）</td><td><span class="num">0.776</span></td><td><span class="num" style="color:#15803d">0.917</span>（60 次试验 55 成功）</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small" style="margin-top:8px"><strong>结论：仿真内成功率几乎不能预测迁移能力</strong>，真正决定真机表现的是仿真触觉信号与真实标记位移场是否对齐。这条结论对所有"高保真但慢"的求解器路线都是正面证据。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. 质检 ============ -->
+<section id="inspection">
+  <div class="wrap">
+    <div class="section-kicker">04 · QUALITY INSPECTION</div>
+    <h2>质检：仿真最先跑通的战场，正在向"主动视角"迁移</h2>
+
+    <h3>4.1 为什么质检比操作容易：域差只有一条轴</h3>
+    <div class="grid2">
+      <div class="card">
+        <h4>固定工位检测 vs 机器人策略</h4>
+        <div class="table-scroll" style="margin-top:6px">
+          <table style="min-width:420px">
+            <thead><tr><th>要泛化的轴</th><th>机器人策略</th><th>固定工位检测</th></tr></thead>
+            <tbody>
+              <tr><td>视角</td><td>随机械臂运动变化</td><td>相机固定</td></tr>
+              <tr><td>光照</td><td>任意</td><td>产线设计锁定</td></tr>
+              <tr><td>距离/尺度</td><td>每次靠近都变</td><td>工作距离固定</td></tr>
+              <tr><td>接触物理</td><td>摩擦/柔顺/滑移全关键</td><td>完全不涉及</td></tr>
+              <tr><td>误差后果</td><td>沿轨迹累积</td><td>单件一次判定</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h4>因此合成数据在质检的落地顺序更靠前</h4>
+        <ul class="tight">
+          <li><strong>只能"只合成缺陷、保留真实底图"</strong>：真实零件 + 真实相机 + 真实光照，只生成缺陷区域，多数域差从未产生。</li>
+          <li><strong>缺陷物理是大头</strong>：贴图式划痕/凹坑不会改变高光与纹理走向；真实凹坑会改变表面反射，划痕会切穿涂层露出下层材质。</li>
+          <li><strong>分辨率/噪声/光学必须对齐</strong>：高分辨率渲染的缺陷会让模型学到生产线上拿不到的细节；镜头畸变、暗角、景深、传感器噪声与压缩要匹配。</li>
+          <li><strong>真实验收集必须留出</strong>：合成集自评漂亮不代表迁移成功（料箱项目：仿真验证 mAP@0.5 0.78，实机抓取成功率 18%）。</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>4.2 合成缺陷的生成式路线（2D）</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>方法</th><th>会议 / 年份</th><th>机制</th><th>报告指标（MVTec AD）</th></tr></thead>
+        <tbody>
+          <tr><td><strong>DualAnoDiff</strong></td><td>CVPR 2025</td><td>全局分支 + 异常分支各微调 LoRA，自注意力交互保持图像–掩码一致</td><td>像素 AUROC 99.1%，AP 84.5%</td></tr>
+          <tr><td><strong>FAST</strong></td><td>NeurIPS 2025</td><td>前景感知 + 加速采样轨迹，异常区域贯穿扩散轨迹</td><td>面向异常分割的合成（口径不同）</td></tr>
+          <tr><td><strong>MIRAGE</strong></td><td>CVPRW 2026 (VAND)</td><td>免训练：VLM 出缺陷 prompt → 图像模型生成 → CLIP 过滤 → 双分支出掩码</td><td>I-AUROC 0.81 / P-AUROC 0.92</td></tr>
+          <tr><td><strong>O2MAG</strong></td><td>CVPR 2026</td><td>免训练注意力嫁接，一张缺陷参考图批量合成</td><td>像素 AP 86.3，F1-max 80.8；28 秒/图</td></tr>
+          <tr><td><strong>UniDG / ResAnoDiff / AnomalyAgent</strong></td><td>NeurIPS / ACM MM 2026</td><td>FLUX.1 Fill 参考引导缺陷迁移；残差增强；工具增强 RL 编排</td><td>见综述与清单</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small" style="margin-top:8px">定位先看两篇：<em>A Survey on Industrial Anomaly Synthesis</em>（arXiv:2502.16412，四范式分类：手工 / 分布假设 / 生成模型 / VLM，已扩到约 64 种方法）与 <em>ASBench</em>（arXiv:2510.07927，首个只评"异常合成方法"的基准）。</p>
+
+    <div class="callout warn">
+      <strong>三个必须写进选型结论的负面证据：</strong>
+      ① ASBench：合成图像的<strong>内在质量指标与下游检测性能之间没有稳定相关性</strong>；而且合成比例并非越高越好（多种方法在 ratio=1.0 时性能崩塌，过拟合合成模式）。
+      ② MVTec AD 2（I-JCV 2026，8 个新场景、8000+ 图，测试集含训练中未出现的光照条件）：现有 SOTA 平均 AU-PRO <strong>不足 60%</strong>——真实分布偏移下的难度远高于 MVTec AD（已饱和，图像级 AUROC &gt;99%）。
+      ③ 收益高度依赖数据集与生成方式：同一生成方法在 DAGM 上 mAP75 大幅提升，在 Real-IAD 上仅 +0.008（厂商博客数据，非同行评审）。
+    </div>
+
+    <h3>4.3 3D / 多视图的 synth2real：仍有明确落差</h3>
+    <div class="grid2">
+      <div class="card">
+        <h4>SiM3D（ICCV 2025，arXiv:2506.21549）</h4>
+        <p class="small">首个多视图多模态 3D 异常检测基准：8 类物体 333 个实例，12Mpx 灰度图 + ~7M 点点云 + CAD，Blender Cycles 渲染与真实视角对齐的合成数据；两种设置 real2real 与 <strong>synth2real</strong>。</p>
+        <div class="table-scroll" style="margin-top:6px">
+          <table style="min-width:360px">
+            <thead><tr><th>方法</th><th>real2real</th><th>synth2real</th></tr></thead>
+            <tbody>
+              <tr><td>PatchCore (DINOv2, RGB)</td><td class="num">0.671</td><td class="num">0.596</td></tr>
+              <tr><td>AST (RGB)</td><td class="num">0.687</td><td class="num">0.679</td></tr>
+              <tr><td>M3DM (RGB+点云)</td><td class="num">0.621</td><td class="num">0.402</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small" style="margin-top:6px">反直觉结论：多模态方法在单实例场景下不如纯 RGB；synth2real 普遍掉点。</p>
+      </div>
+      <div class="card">
+        <h4>其他 3D 缺陷合成路线</h4>
+        <ul class="tight">
+          <li><strong>CAD + 自由曲面变形（FFD）</strong>生成高分辨率 3D 传感器下的裂纹、凸起、尖峰（Int. J. Adv. Manuf. Technol. 2025）。</li>
+          <li><strong>Synthesis4AD</strong>（arXiv:2604.04658）：1D/2D/3D 几何基元 + MLLM 做"物理同构"3D 缺陷合成，附 3D-DefectStudio 与 MPAS 库。</li>
+          <li><strong>Engineering Knowledge-Guided Defect Synthesis</strong>：几何–光度解耦 + 显式结构中介，面向微裂纹/剥落/点蚀等长尾缺陷。</li>
+          <li>共识：3D / 多视图的 synth2real 仍是主要缺口，视角与域偏移是下一步瓶颈。</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>4.4 新分支：机器人主动视角质检（2026 年最重要的增量）</h3>
+    <div class="card">
+      <p><strong>Embodied-AD / RoboIAD-40（AAAI 2027，arXiv:2612.24290）</strong>把"质检"从固定视角改写为"机器人可达视角下的主动采集"：7 自由度机械臂 + 可控腕载相机，在传送带场景里观察带细微缺陷的工业物体。</p>
+      <div class="grid2" style="margin-top:8px">
+        <div>
+          <h4>基准规模（全仿真，SAPIEN）</h4>
+          <ul class="tight small">
+            <li>40 类物体、1,352 个实例、<strong>64,896 张</strong>腕载相机图、<strong>34,176 个</strong>缺陷掩码</li>
+            <li>每物体 48 个标定视角，附几何与在线模拟器（可渲染新视角）</li>
+            <li>同一缺陷在不同视角下"可见 → 不可见"，专门考察视角依赖</li>
+          </ul>
+        </div>
+        <div>
+          <h4>方法要点</h4>
+          <ul class="tight small">
+            <li>用 3D 高斯模板渲染"位姿对齐的正常参考图"，条件化 2D 特征重建检测器（冻结 DINOv2 + 门控更新解码器）</li>
+            <li>被动模式：聚合已采视角的异常证据</li>
+            <li>主动模式：覆盖感知控制 + 位姿条件分数校准 + 证据引导精修</li>
+          </ul>
+        </div>
+      </div>
+      <div class="table-scroll" style="margin-top:8px">
+        <table style="min-width:480px">
+          <thead><tr><th>模式</th><th>object AUROC</th><th>视角数</th></tr></thead>
+          <tbody>
+            <tr><td>被动（全视角聚合）</td><td class="num">0.899</td><td>48（全部）</td></tr>
+            <tr><td>主动（覆盖感知选视角）</td><td class="num" style="color:#15803d">0.919</td><td>约 1/3</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small" style="margin-top:8px">同方向的支撑：清华大学王生进团队与中车数字的"中数智巡"巡检车（Think with Image 主动视觉推理、多轮局部放大）；多模态具身无损检测综述（《自动化学报》2026，doi:10.16383/j.aas.c260241）把无人车/无人机/人形平台归纳为"从被动采集转向主动信息获取"。</p>
+    </div>
+
+    <h3>4.5 工业落地证据</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>案例</th><th>技术链路</th><th>结果（来源性质）</th></tr></thead>
+        <tbody>
+          <tr><td><strong>台达电子 AOI</strong>（NVIDIA 官方案例）</td><td>Omniverse + OpenUSD 汇总 3ds Max / FlexSim / Visual Components 资产 → 数字孪生 what-if → Isaac Sim + Replicator 合成图训练 AOI（缺件、螺丝偏移）</td><td>合成数据 <strong>10 分钟</strong>产出人工 <strong>2 天</strong>的标注量；准确率约 90%（与真实数据相近）。厂商自报</td></tr>
+          <tr><td><strong>KUKA iiwa 质检数字孪生</strong>（DOAJ 论文）</td><td>3D CAD 模型 + 域随机化自动生成数据集；Isaac Sim + ROS Noetic + 手眼标定；YOLO</td><td>测试集 Precision 94.8%、Recall 87.7%</td></tr>
+          <tr><td><strong>制造业机器人视觉质检综述</strong>（Sensors 2026，50+ 研究）</td><td>CNN / YOLO 系为主</td><td>缺陷检测分类准确率常 &gt;95%（受控环境 98–100%），但 <strong>77% 停在原型/试点，仅 23% 完整工业部署</strong></td></tr>
+          <tr><td><strong>晶圆划痕检测</strong>（Springer, 2026）</td><td>Blender 程序化生成数千张带划痕标注图 + 物理光学采集平台；YOLOv8m/v10m/v11m 仅用合成数据训练</td><td>有无分类 F1 = 1.00，划痕定位 F1 &gt; 0.96（限定于该受控平台）</td></tr>
+          <tr><td><strong>ISP-AD</strong>（J. Intell. Manuf. 2026）</td><td>丝网印刷，合成缺陷 + 真实缺陷</td><td>纯合成训练 + 少量真实缺陷注入泛化提升最明显；真实样本需求量随合成量增加而下降</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. 瓶颈 ============ -->
+<section id="gaps">
+  <div class="wrap">
+    <div class="section-kicker">05 · OPEN PROBLEMS</div>
+    <h2>七个仍未解决的瓶颈</h2>
+    <div class="grid2">
+      <div class="card">
+        <span class="badge b-red">P1</span>
+        <h3 style="margin-top:4px">物理保真度：柔体、流体、触觉、颗粒</h3>
+        <p class="small">刚体/确定性抓放能较稳反映真机；柔性体、流体、灵巧手、高频触觉传感仍在覆盖范围之外。业界共识：没有"一个引擎通吃"的方案，工程落地仍需真实测量与逐任务验证。</p>
+      </div>
+      <div class="card">
+        <span class="badge b-red">P2</span>
+        <h3 style="margin-top:4px">视觉保真 ≠ 闭环安全</h3>
+        <p class="small">RWTH 亚琛与代尔夫特 2026 综述：视觉保真度提升与开环精度改善不等于更安全的闭环行为。世界模型常出现"抓空却生成抓住"的物理幻觉；长程漂移明显（120 秒衰减，WorldOracle 其余模型末端仅 26.7–35.1 分）。</p>
+      </div>
+      <div class="card">
+        <span class="badge b-amber">P3</span>
+        <h3 style="margin-top:4px">评测相关性脆弱</h3>
+        <p class="small">同一基准的相关系数在不同策略集上可以从 0.924 掉到 0.402（SIMPLER 官方 vs 2026 独立复测）；PolaRiS 0.90、VLA-Arena 0.725、X2Real 自报 0.84–0.96 口径不一。仿真的价值是<strong>排序</strong>，不是报绝对值。</p>
+      </div>
+      <div class="card">
+        <span class="badge b-amber">P4</span>
+        <h3 style="margin-top:4px">失败样本缺失 / 成功偏置</h3>
+        <p class="small">训练数据以专家成功演示为主，模型"盲目乐观"；WorldOracle 特意保留约 40% 失败片段并要求"预测失败也得高分"。智元 AGIBOT WORLD2026 也大量利用抓空、滑落等失败轨迹。</p>
+      </div>
+      <div class="card">
+        <span class="badge b-amber">P5</span>
+        <h3 style="margin-top:4px">缺陷物理与长尾覆盖</h3>
+        <p class="small">合成缺陷难覆盖真实缺陷变体；纹理–背景一致性、光照与材质属性、多模态缺陷（热成像/X 射线/显微）都利用不足；主动视角跨材料、纹理、成像条件泛化尤其有限。</p>
+      </div>
+      <div class="card">
+        <span class="badge b-amber">P6</span>
+        <h3 style="margin-top:4px">数据闭环的"模型崩溃"风险</h3>
+        <p class="small">用模型生成数据训练下一代模型可能引发性能不可逆退化（Nature 模型崩溃研究被多方引用）。合成量再大，仍缺公开的系统性"物理差距"评估。</p>
+      </div>
+      <div class="card">
+        <span class="badge b-gray">P7</span>
+        <h3 style="margin-top:4px">工程化收尾（真正的卡点）</h3>
+        <p class="small">节拍、误拒率、7×24 稳定性、安全认证、维护周期。Teleop/仿真之后仍有大量工程工作；一份行业口径：约 1 万条有效真机数据 ≈ 稳定抓一类物品，完整工位约需 100 万条。中国信通院判断具身智能规模进入产线约在 2029 年前后。</p>
+      </div>
+      <div class="card">
+        <span class="badge b-blue">P8</span>
+        <h3 style="margin-top:4px">资产与场景制作成本</h3>
+        <p class="small">OpenUSD / SimReady 已成事实标准，但仍是劳动密集型；3DGS/单图 Real2Sim（约 5 分钟/场景）在降低门槛，但动态光照、柔性体、拓扑正确性（线缆自穿透）仍需补。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. 行动清单 ============ -->
+<section id="actions">
+  <div class="wrap">
+    <div class="section-kicker">06 · PLAYBOOK</div>
+    <h2>按场景的选型与落地清单</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>场景</th><th>推荐仿真栈</th><th>数据策略</th><th>验收指标（别只看 AUROC）</th><th>主要风险</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>固定工位 AOI / 表面缺陷</strong></td>
+            <td>真实底图 + 生成式缺陷（DualAnoDiff / MIRAGE / O2MAG 类）为主；需要几何型缺陷（凹坑、翘曲、体积）时上 3D 扫描 + CAD 合成</td>
+            <td>真实零件实拍打底，只合成缺陷；做 3–5% 真实缺陷回流；按产线真实分辨率渲染</td>
+            <td>真实留出集上的 P-AUROC / AU-PRO、误拒率、节拍；MVTec AD 2 做压力测试</td>
+            <td>缺陷物理失真、光照偏移、合成比例过高导致过拟合</td>
+          </tr>
+          <tr>
+            <td><strong>料箱拣选 / 6D 位姿</strong></td>
+            <td>BlenderProc 物理散落堆叠（SynthRender / Pickalo 路线）或 Isaac Sim Replicator；位姿用零样本 6D 模型 + 位姿缓冲</td>
+            <td>CAD → 合成约 1000 图/类；场景/光照/材质三层随机化分别做消融；保留少量真实锚点</td>
+            <td>实机抓取成功率与 MPPH（不是仿真验证 mAP）；姿态失败分解</td>
+            <td>验证集同分布幻觉；金属高光/烘焙贴图失真</td>
+          </tr>
+          <tr>
+            <td><strong>刚体接触密集装配</strong></td>
+            <td>Isaac Lab 3.0（PhysX 或 Newton/MJWarp）+ 域随机化；低层阻抗/力控放真机侧</td>
+            <td>大规模并行 RL（万级环境）+ 起始状态库；稀疏成功信号优先</td>
+            <td>零样本 / 残差后的真机成功率、周期时间、NIST 类标准件覆盖</td>
+            <td>几何公差、位姿估计漂移、力限与安全</td>
+          </tr>
+          <tr>
+            <td><strong>线缆 / 柔体 / 变形件</strong></td>
+            <td>Newton（VBD + MuJoCo-Warp 耦合）或 Genesis；胶囊链近似 + 仿真在环</td>
+            <td>多求解器混合数据 + 真机在线辨识；关键接触力用 CAE 实测校准</td>
+            <td>真机闭环成功率、每步重规划时间、轴向力曲线误差</td>
+            <td>单一求解器精度不足、自穿透/形变失真</td>
+          </tr>
+          <tr>
+            <td><strong>移动/四足/无人机巡检</strong></td>
+            <td>任务级快仿（RoboDK 类）+ 物理级 SITL（Gazebo/Isaac Sim + ROS 2）混合栈；视觉资产用 3DGS Real2Sim</td>
+            <td>场景随机（照明/遮挡/传感噪声）+ 虚拟缺陷库；现场精调</td>
+            <td>缺陷召回、覆盖率、每件耗时、无效视次比例</td>
+            <td>视点可达性、局部遮挡、任务成功≠视角选择有贡献</td>
+          </tr>
+          <tr>
+            <td><strong>主动视角质检（新，研究向）</strong></td>
+            <td>SAPIEN / ManiSkill 3 或 Isaac Lab；RoboIAD-40 可直接做起点</td>
+            <td>全仿真 48 视角/物体；3D 高斯模板渲染位姿对齐参考图</td>
+            <td>object AUROC + 视角数 + 视次预算 + 单件节拍</td>
+            <td>跨材料/纹理泛化差；主动收益难归因</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>与生成式 3D / 多视图方向的结合点</h3>
+    <div class="grid3">
+      <div class="card">
+        <h4>1. 物理一致的 3D 缺陷生成</h4>
+        <p class="small">现有缺陷合成绝大多数是 2D 图像编辑；3D 侧只有 FFD 变形、几何基元等少数路线。多视图/3D 生成模型可以直接生成"同一缺陷的多视角一致观测 + 3D 掩码"，正好补 SiM3D 暴露的 synth2real 缺口。</p>
+      </div>
+      <div class="card">
+        <h4>2. 多视图一致性作为评测维度</h4>
+        <p class="small">RoboIAD-40 的 48 视角协议、SiM3D 的 voxel 级 V-AUPRO 都是天然的多视图评测场；生成模型做工业数据增广时，"跨视角一致性"应作为独立指标，而不是只看单图 FID/PSNR。</p>
+      </div>
+      <div class="card">
+        <h4>3. Real2Sim 资产：从单图到可仿真实物</h4>
+        <p class="small">GS-Playground 的 Image-to-Physics（检测→分割→修复→3DGS/Mesh 重建→深度对齐→尺度校正）约 5 分钟/场景，但工业金属件的高光、薄壁、透明件仍是短板；这里既可以是壁垒，也可以是切入点。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7. 参考 ============ -->
+<section id="refs">
+  <div class="wrap">
+    <div class="section-kicker">07 · REFERENCES</div>
+    <h2>主要来源</h2>
+    <div class="grid2 refs">
+      <ul>
+        <li>Factory / IndustReal / AutoMate / FORGE / SRSA / TacSL — NVIDIA Research，<a href="https://developer.nvidia.com/blog/advancing-robotic-assembly-with-a-novel-simulation-approach-using-nvidia-isaac">NVIDIA 技术博客</a></li>
+        <li>SPARR — arXiv:2602.23253（2026）</li>
+        <li>AlphaNIST — arXiv:2610.13354（预印本）</li>
+        <li>Isaac Lab 3.0 — <a href="https://github.com/isaac-sim/IsaacLab/releases/tag/v3.0.0-EA">release notes</a>；Newton 1.0 GA — <a href="https://developer.nvidia.com/blog/newton-adds-contact-rich-manipulation-and-locomotion-capabilities-for-industrial-robotics/">NVIDIA 博客</a></li>
+        <li>Newton / MuJoCo Warp 可微化 — <a href="https://github.com/google-deepmind/mujoco_warp/pull/1423">PR #1423</a>、discussion #1242</li>
+        <li>Genesis World v1.7 — <a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases">releases</a></li>
+        <li>Tac2Real — ECCV 2026</li>
+        <li>SILO — arXiv:2607.04616；R-HDLO — arXiv:2612.11634；DLO-Lab — arXiv:2606.04206 (ICML 2026)</li>
+        <li>AssemblyBench — CVPR 2026，<a href="https://www.merl.com/publications/docs/TR2026-076.pdf">MERL TR2026-076</a></li>
+        <li>RoboDojo — arXiv:2607.04434</li>
+        <li>GS-Playground — arXiv:2604.25459 (RSS 2026)</li>
+      </ul>
+      <ul>
+        <li>A Survey on Industrial Anomaly Synthesis — arXiv:2502.16412</li>
+        <li>ASBench — arXiv:2510.07927 (IEEE TAI 2026)</li>
+        <li>DualAnoDiff — CVPR 2025，arXiv:2408.13509；FAST — NeurIPS 2025，arXiv:2509.20295；MIRAGE — CVPRW 2026；O2MAG — CVPR 2026</li>
+        <li>MVTec AD 2 — I-JCV 134(4), 2026；arXiv:2503.21622</li>
+        <li>SiM3D — ICCV 2025，arXiv:2506.21549</li>
+        <li>Embodied-AD / RoboIAD-40 — arXiv:2612.24290 (AAAI 2027)；数据集 <a href="https://huggingface.co/datasets/jiang-cc/RoboIAD-40">HuggingFace</a></li>
+        <li>SynthRender / I-AsSET — arXiv:2602.21141</li>
+        <li>Pickalo — arXiv:2604.04690；<a href="https://www.mdpi.com/2218-6581/15/10/197">MDPI Robotics 15(10):197</a></li>
+        <li>具身智能缺陷无损检测综述 — 《自动化学报》2026，doi:10.16383/j.aas.c260241</li>
+        <li>面向铁路巡检的四足机器人高保真仿真 — 《铁路计算机应用》2026</li>
+        <li>台达电子数字孪生 AOI — <a href="https://www.nvidia.cn/case-studies/delta-electronics-industrial-innovation/">NVIDIA 案例</a></li>
+        <li>WorldOracle — arXiv:2610.18826；Cosmos 3 — NVIDIA GTC 台北 2026</li>
+      </ul>
+    </div>
+    <p class="small" style="margin-top:10px">说明：本页为公开材料综述，不含任何未公开信息。厂商自报指标（台达 90%、松应 ORCA 85%、智元 99.99% 等）与同行评审结果已分开标注，引用前请回溯原始来源核验口径。</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    调研整理于 2026-12-31 · 面向工厂操作与质检的机器人仿真研究现状 · 定性判断部分为作者评估，非量化评测
+  </div>
+</footer>
+
+</body>
+</html>
